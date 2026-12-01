@@ -1,7 +1,7 @@
-<h1 align="center">🐹 Go App: Without Multi-Stage Build</h1>
+<h1 align="center">🐹 Go Calculator: Without Multi-Stage Build</h1>
 
 <p align="center">
-  A Go app built and run in <b>one stage</b>. The final image keeps the whole build environment.
+  A Go calculator built and run in <b>one stage</b>. The final image keeps the whole build environment.
 </p>
 
 <p align="center">
@@ -19,13 +19,13 @@
 golang_without_multistage_app/
 ├── Dockerfile
 ├── README.md
-└── main.go
+└── calculator.go
 ```
 
 | File | Description |
 |---|---|
 | 🐳 `Dockerfile` | Installs Go on Ubuntu, compiles the app, and runs it, all in one stage |
-| 🐹 `main.go` | The Go source code |
+| 🧮 `calculator.go` | The Go calculator source code |
 
 ---
 
@@ -53,7 +53,7 @@ ENTRYPOINT ["/app"]
 | `RUN apt-get update && apt-get install -y golang-go` | Installs the Go compiler inside the image |
 | `ENV GO111MODULE=off` | Builds in the old GOPATH mode, so no `go.mod` file is needed |
 | `COPY . .` | Copies the project files into the image |
-| `RUN CGO_ENABLED=0 go build -o /app .` | Compiles the source into a static binary at `/app` |
+| `RUN CGO_ENABLED=0 go build -o /app .` | Compiles `calculator.go` into a static binary at `/app` |
 | `ENTRYPOINT ["/app"]` | Runs the binary when the container starts |
 
 ---
