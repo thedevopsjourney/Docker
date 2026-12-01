@@ -8,6 +8,7 @@
   <img src="https://img.shields.io/badge/Container-Docker-2496ED?logo=docker&logoColor=white" alt="Docker">
   <img src="https://img.shields.io/badge/Compose-Multi--container-2496ED?logo=docker&logoColor=white" alt="Docker Compose">
   <img src="https://img.shields.io/badge/Language-Python-3776AB?logo=python&logoColor=white" alt="Python">
+  <img src="https://img.shields.io/badge/Language-Go-00ADD8?logo=go&logoColor=white" alt="Go">
   <img src="https://img.shields.io/badge/Proxy-Nginx-009639?logo=nginx&logoColor=white" alt="Nginx">
   <img src="https://img.shields.io/badge/Platform-Linux%20%7C%20AWS%20EC2-FCC624?logo=linux&logoColor=black" alt="Linux">
   <img src="https://img.shields.io/badge/Status-Learning-blue" alt="Status">
@@ -23,14 +24,14 @@ Docker/
 ├── hello_world_app/
 │   ├── Dockerfile
 │   └── app.py
-├── python-web-app/
+├── golang_without_multistage_app/
 │   ├── Dockerfile
-│   ├── manage.py
-│   └── ...
-├── portfolio-app/
+│   ├── README.md
+│   └── calculator.go
+├── golang_multistage_app/
 │   ├── Dockerfile
-│   ├── index.html
-│   └── assets/
+│   ├── README.md
+│   └── calculator.go
 └── nginx-nodejs-redis/
     ├── README.md
     ├── compose.yaml
@@ -45,11 +46,28 @@ Docker/
 | Project | What it does | Concepts |
 |---|---|---|
 | 🐍 [`hello_world_app`](./hello_world_app) | Python script that prints `Hello World` in an Ubuntu-based image | Dockerfile, build, run, `--rm` |
-| 🌐 [`python-web-app`](./python-web-app) | Django web app running in a container on port 8000 | Port mapping (`-p`), `ALLOWED_HOSTS`, bind mounts, volumes |
-| 🎨 [`portfolio-app`](./portfolio-app) | Static HTML/CSS portfolio site served by Nginx | `COPY`, Nginx web root, static sites |
-| 🔁 [`nginx-nodejs-redis`](./nginx-nodejs-redis) | Nginx load balances two Node.js containers that share one Redis | Docker Compose, networking, `depends_on`, restart policy |
+| 🧮 [`golang_without_multistage_app`](./golang_without_multistage_app) | Go calculator built and run in a single stage (large image) | Single-stage build, `CGO_ENABLED=0`, `ENTRYPOINT` |
+| 🧮 [`golang_multistage_app`](./golang_multistage_app) | The same Go calculator with a multi-stage build (tiny image) | Multi-stage build, `COPY --from`, `scratch` |
+| 🔁 [`nginx-nodejs-redis`](./nginx-nodejs-redis) | Nginx load balances two Node.js containers that share one Redis | Docker Compose, networking, port mapping, `depends_on`, restart policy |
 
-Each project folder has its own Dockerfile or `compose.yaml`. See the folder for run steps.
+Each project folder has its own Dockerfile or `compose.yaml`. The Go projects and `nginx-nodejs-redis` also have their own README with full steps.
+
+---
+
+## 📏 Single-Stage vs Multi-Stage (Go)
+
+| | `golang_without_multistage_app` | `golang_multistage_app` |
+|---|---|---|
+| Final image contains | Ubuntu, Go compiler, source, binary | Only the binary |
+| Image size | Large | Tiny |
+| Attack surface | Large | Very small |
+| Source code in the image | Yes | No |
+
+Compare them yourself:
+
+```bash
+docker images <your-dockerhub-username>/golang-app
+```
 
 ---
 
@@ -91,6 +109,8 @@ docker compose version
 
 ## 🚀 Quick Start
 
+### 1️⃣ hello_world_app
+
 ```bash
 # 1. Clone the repo
 git clone https://github.com/im-suganthavanan/Docker.git
@@ -109,18 +129,41 @@ docker run --rm <your-dockerhub-username>/hello-world:v1
 Hello World
 ```
 
-### Run the other projects
+### 2️⃣ Go calculator (single-stage and multi-stage)
 
 ```bash
-# Static portfolio site (Nginx listens on port 80 inside the container)
-cd Docker/portfolio-app
-docker build -t <your-dockerhub-username>/my-website:v2 .
-docker run -d --name my-website -p 8001:80 <your-dockerhub-username>/my-website:v2
+cd Docker/golang_without_multistage_app
+docker build -t <your-dockerhub-username>/golang-app:no-multistage .
 
-# Multi-container app with Docker Compose
-cd Docker/nginx-nodejs-redis
-docker compose up -d --build
+cd ../golang_multistage_app
+docker build -t <your-dockerhub-username>/golang-app:multistage .
+
+# Compare the sizes
+docker images <your-dockerhub-username>/golang-app
+
+# Run one
+docker run --rm <your-dockerhub-username>/golang-app:multistage
 ```
+
+### 3️⃣ nginx-nodejs-redis
+
+```bash
+cd Docker/nginx-nodejs-redis
+
+# Build and start all 4 services in the background
+docker compose up -d --build
+
+# Check that they are running
+docker compose ps
+
+# Test it (the visit count keeps rising, and web1 / web2 answer in turn)
+curl localhost:80
+
+# Stop and remove everything
+docker compose down
+```
+
+See each project's README for the full steps.
 
 ---
 
@@ -143,6 +186,7 @@ docker compose up -d --build
 docker images                 # list local images
 docker ps -a                  # list all containers
 docker logs <container>       # show a container's output
+docker history <image>        # see the layers and sizes of an image
 docker rm <container_id>      # remove a container
 docker rmi <image_id>         # remove an image
 docker container prune        # remove all stopped containers
@@ -156,13 +200,13 @@ docker compose down           # stop a Compose project
 - [x] What Docker is and how containers differ from VMs
 - [x] Installing Docker on Ubuntu
 - [x] Fixing the docker socket permission denied error
-- [x] Writing a Dockerfile (`COPY`, `CMD`, `ENTRYPOINT`)
+- [x] Writing a Dockerfile
 - [x] Building and tagging images
-- [x] Running containers, port mapping and `--rm`
-- [x] Bind mounts and volumes
-- [x] Docker networking
-- [x] Hosting a static site with Nginx
+- [x] Running containers and auto-removing them with `--rm`
+- [x] Multi-stage builds and the `scratch` image
+- [x] Port mapping (host port vs container port)
 - [x] Multi-container apps with Docker Compose
+- [x] Load balancing with Nginx `upstream`
 - [x] Troubleshooting a full disk on EC2
 
 ---
@@ -171,14 +215,13 @@ docker compose down           # stop a Compose project
 
 - ❌ Never commit Docker Hub passwords, access tokens, `.env` files or `.pem` keys to this repo.
 - Don't open database ports (like Redis `6379`) to the internet.
-- Prefer running apps as a non-root user (`USER` instruction) in real projects.
+- Prefer small final images (multi-stage builds) and a non-root user (`USER` instruction) in real projects.
 
 ---
 
 ## 🙏 Credits
 
-- `nginx-nodejs-redis` is based on the sample from [docker/awesome-compose](https://github.com/docker/awesome-compose).
-- `portfolio-app` uses an open-source portfolio template. Add the template author's link here.
+`nginx-nodejs-redis` is based on the sample from [docker/awesome-compose](https://github.com/docker/awesome-compose).
 
 ---
 
